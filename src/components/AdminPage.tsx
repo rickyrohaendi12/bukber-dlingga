@@ -89,6 +89,7 @@ const getDpPaymentMessageUrl = (booking: ReservationData) => {
     `Halo ${booking.customerName}, booking buka puasa Anda telah disetujui.`,
     "",
     `Booking ID: ${booking.bookingId}`,
+    `No Hp: ${booking.customerPhone}`,
     `Tanggal: ${formatDate(booking.date)}`,
     `Waktu: ${booking.timeSlot}`,
     `Jumlah tamu: ${booking.pax} orang`,
@@ -102,6 +103,10 @@ const getDpPaymentMessageUrl = (booking: ReservationData) => {
     "• Mohon hadir 15 menit sebelum waktu berbuka (maksimal pukul 17.45 WIB).",
     "• Toleransi keterlambatan tanpa konfirmasi adalah 20 menit; setelah itu meja dapat dialihkan ke tamu waiting list.",
     "• Reservasi sah setelah konfirmasi resmi atau e-tiket diterima.",
+    "",
+    "*Notes Cek Tiket Booking*",
+    `Booking ID: ${booking.bookingId}`,
+    `No Hp: ${booking.customerPhone}`,
   ].join("\n");
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
@@ -134,8 +139,10 @@ export const AdminPage: React.FC = () => {
   const [authError, setAuthError] = useState("");
   const [reservations, setReservations] = useState<ReservationData[]>([]);
   const [loadError, setLoadError] = useState("");
-  const [defaultTableLabel, setDefaultTableLabel] = useState(DEFAULT_TABLE_LABEL);
-  const [defaultTableLabelDraft, setDefaultTableLabelDraft] = useState(DEFAULT_TABLE_LABEL);
+  const [defaultTableLabel, setDefaultTableLabel] =
+    useState(DEFAULT_TABLE_LABEL);
+  const [defaultTableLabelDraft, setDefaultTableLabelDraft] =
+    useState(DEFAULT_TABLE_LABEL);
   const [tableSettingsError, setTableSettingsError] = useState("");
   const [isSavingTableLabel, setIsSavingTableLabel] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -149,14 +156,17 @@ export const AdminPage: React.FC = () => {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      setAuthError("Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY untuk mengaktifkan panel admin.");
+      setAuthError(
+        "Isi VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY untuk mengaktifkan panel admin.",
+      );
       setIsCheckingSession(false);
       return;
     }
 
     let isCurrent = true;
     const client = requireSupabase();
-    client.auth.getSession()
+    client.auth
+      .getSession()
       .then(({ data, error }) => {
         if (!isCurrent) return;
         if (error) setAuthError(error.message);
@@ -165,11 +175,17 @@ export const AdminPage: React.FC = () => {
       })
       .catch((error: unknown) => {
         if (isCurrent) {
-          setAuthError(error instanceof Error ? error.message : "Gagal memeriksa sesi admin.");
+          setAuthError(
+            error instanceof Error
+              ? error.message
+              : "Gagal memeriksa sesi admin.",
+          );
           setIsCheckingSession(false);
         }
       });
-    const { data: { subscription } } = client.auth.onAuthStateChange((_event, nextSession) => {
+    const {
+      data: { subscription },
+    } = client.auth.onAuthStateChange((_event, nextSession) => {
       if (isCurrent) setSession(nextSession);
     });
     return () => {
@@ -196,7 +212,9 @@ export const AdminPage: React.FC = () => {
       })
       .catch((error: unknown) => {
         if (isCurrent) {
-          setLoadError(error instanceof Error ? error.message : "Gagal memuat reservasi.");
+          setLoadError(
+            error instanceof Error ? error.message : "Gagal memuat reservasi.",
+          );
         }
       })
       .finally(() => {
@@ -246,13 +264,17 @@ export const AdminPage: React.FC = () => {
       if (error) throw error;
       if (data.user.app_metadata.role !== "admin") {
         await requireSupabase().auth.signOut();
-        setAuthError("Akun ini belum memiliki role admin. Hubungi pengelola project Supabase.");
+        setAuthError(
+          "Akun ini belum memiliki role admin. Hubungi pengelola project Supabase.",
+        );
         return;
       }
       setSession(data.session);
       setPassword("");
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Gagal masuk ke panel admin.");
+      setAuthError(
+        error instanceof Error ? error.message : "Gagal masuk ke panel admin.",
+      );
     } finally {
       setIsSigningIn(false);
     }
@@ -265,7 +287,11 @@ export const AdminPage: React.FC = () => {
       setSession(null);
       setReservations([]);
     } catch (error) {
-      setAuthError(error instanceof Error ? error.message : "Gagal keluar dari panel admin.");
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Gagal keluar dari panel admin.",
+      );
     }
   };
 
@@ -275,7 +301,9 @@ export const AdminPage: React.FC = () => {
       setReservations(await getReservations());
       setLoadError("");
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Gagal memuat reservasi.");
+      setLoadError(
+        error instanceof Error ? error.message : "Gagal memuat reservasi.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -339,8 +367,9 @@ export const AdminPage: React.FC = () => {
   const counts = useMemo(
     () => ({
       all: dailyReservations.length,
-      pending: dailyReservations.filter((booking) => booking.status === "pending")
-        .length,
+      pending: dailyReservations.filter(
+        (booking) => booking.status === "pending",
+      ).length,
       awaiting_dp: dailyReservations.filter(
         (booking) => booking.status === "awaiting_dp",
       ).length,
@@ -364,7 +393,12 @@ export const AdminPage: React.FC = () => {
       { id: string; name: string; quantity: number; unit: string }
     >();
 
-    const addItem = (id: string, name: string, quantity: number, unit: string) => {
+    const addItem = (
+      id: string,
+      name: string,
+      quantity: number,
+      unit: string,
+    ) => {
       const existing = items.get(id);
       items.set(id, {
         id,
@@ -401,7 +435,10 @@ export const AdminPage: React.FC = () => {
 
     return {
       bookingCount: activeBookings.length,
-      guestCount: activeBookings.reduce((total, booking) => total + booking.pax, 0),
+      guestCount: activeBookings.reduce(
+        (total, booking) => total + booking.pax,
+        0,
+      ),
       items: Array.from(items.values()).sort((a, b) =>
         a.name.localeCompare(b.name, "id-ID"),
       ),
@@ -416,9 +453,7 @@ export const AdminPage: React.FC = () => {
   };
 
   const approveBooking = async (bookingId: string) => {
-    const booking = reservations.find(
-      (item) => item.bookingId === bookingId,
-    );
+    const booking = reservations.find((item) => item.bookingId === bookingId);
     if (!booking || booking.status !== "pending") return;
 
     const table = INITIAL_TABLES.find((item) => item.id === booking.tableId);
@@ -437,17 +472,21 @@ export const AdminPage: React.FC = () => {
     try {
       updatedBooking = await updateReservationStatus(bookingId, "awaiting_dp");
       setReservations((current) =>
-        current.map((item) => item.bookingId === bookingId ? updatedBooking : item),
+        current.map((item) =>
+          item.bookingId === bookingId ? updatedBooking : item,
+        ),
       );
       setLoadError("");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Gagal menyetujui booking.";
-      window.alert(message.includes("TABLE_ALREADY_BOOKED")
-        ? `Meja ${booking.tableId} pada tanggal ${booking.date} sudah dipesan oleh booking lain.`
-        : message);
+      const message =
+        error instanceof Error ? error.message : "Gagal menyetujui booking.";
+      window.alert(
+        message.includes("TABLE_ALREADY_BOOKED")
+          ? `Meja ${booking.tableId} pada tanggal ${booking.date} sudah dipesan oleh booking lain.`
+          : message,
+      );
       return;
     }
-
   };
 
   const confirmDpPayment = async (bookingId: string) => {
@@ -455,7 +494,10 @@ export const AdminPage: React.FC = () => {
     if (!booking || booking.status !== "awaiting_dp") return;
 
     try {
-      const updatedBooking = await updateReservationStatus(bookingId, "dp_paid");
+      const updatedBooking = await updateReservationStatus(
+        bookingId,
+        "dp_paid",
+      );
       setReservations((current) =>
         current.map((item) =>
           item.bookingId === bookingId ? updatedBooking : item,
@@ -486,7 +528,10 @@ export const AdminPage: React.FC = () => {
   if (!isSupabaseConfigured) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#ECDFCF] p-4">
-        <div role="alert" className="max-w-lg rounded-2xl border border-[#F0D8D6] bg-white p-6 text-sm text-[#A8544E]">
+        <div
+          role="alert"
+          className="max-w-lg rounded-2xl border border-[#F0D8D6] bg-white p-6 text-sm text-[#A8544E]"
+        >
           {authError}
         </div>
       </div>
@@ -496,12 +541,19 @@ export const AdminPage: React.FC = () => {
   if (!session || !isAdmin) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#ECDFCF] px-4 py-10">
-        <form onSubmit={signIn} className="w-full max-w-md rounded-2xl border border-[#E7DFD4] bg-white p-6 shadow-sm sm:p-8">
+        <form
+          onSubmit={signIn}
+          className="w-full max-w-md rounded-2xl border border-[#E7DFD4] bg-white p-6 shadow-sm sm:p-8"
+        >
           <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-[#faebe2] text-[#D98A45]">
             <LockKeyhole className="h-6 w-6" />
           </div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#D98A45]">Panel administrasi</p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold text-[#1a0f0b]">Masuk admin</h1>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#D98A45]">
+            Panel administrasi
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-extrabold text-[#1a0f0b]">
+            Masuk admin
+          </h1>
           <p className="mt-2 text-sm leading-6 text-[#635e53]">
             Gunakan akun Supabase dengan app_metadata role admin.
           </p>
@@ -540,12 +592,19 @@ export const AdminPage: React.FC = () => {
             </>
           )}
           {authError && (
-            <p role="alert" className="mt-4 rounded-xl bg-[#FBEEEE] p-3 text-sm text-[#A8544E]">
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-[#FBEEEE] p-3 text-sm text-[#A8544E]"
+            >
               {authError}
             </p>
           )}
           {session && !isAdmin && (
-            <button type="button" onClick={signOut} className="mt-5 rounded-xl border border-[#E7DFD4] px-4 py-2.5 text-sm font-semibold text-[#635e53]">
+            <button
+              type="button"
+              onClick={signOut}
+              className="mt-5 rounded-xl border border-[#E7DFD4] px-4 py-2.5 text-sm font-semibold text-[#635e53]"
+            >
               Keluar dari akun ini
             </button>
           )}
@@ -619,7 +678,10 @@ export const AdminPage: React.FC = () => {
           </button>
         </div>
         {loadError && (
-          <div role="alert" className="mb-6 rounded-xl border border-[#F0D8D6] bg-[#FBEEEE] p-4 text-sm text-[#A8544E]">
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-[#F0D8D6] bg-[#FBEEEE] p-4 text-sm text-[#A8544E]"
+          >
             Gagal memuat atau memperbarui data Supabase: {loadError}
           </div>
         )}
@@ -635,7 +697,8 @@ export const AdminPage: React.FC = () => {
             Nama meja default (rombongan 13–30 orang; perlu konfirmasi)
           </label>
           <p className="mt-1 text-xs leading-relaxed text-[#635e53]">
-            Nama ini tampil sebagai pilihan meja rombongan di formulir reservasi.
+            Nama ini tampil sebagai pilihan meja rombongan di formulir
+            reservasi.
           </p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
@@ -663,13 +726,19 @@ export const AdminPage: React.FC = () => {
             </button>
           </div>
           {tableSettingsError && (
-            <p role="alert" className="mt-3 rounded-xl bg-[#FBEEEE] p-3 text-sm text-[#A8544E]">
+            <p
+              role="alert"
+              className="mt-3 rounded-xl bg-[#FBEEEE] p-3 text-sm text-[#A8544E]"
+            >
               Gagal memuat atau menyimpan pengaturan meja: {tableSettingsError}
             </p>
           )}
         </form>
 
-        <section className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-[#E7DFD4] bg-white p-4 shadow-sm sm:p-5" aria-label="Filter tanggal booking">
+        <section
+          className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-[#E7DFD4] bg-white p-4 shadow-sm sm:p-5"
+          aria-label="Filter tanggal booking"
+        >
           <label className="flex min-w-[220px] flex-1 flex-col gap-1.5 text-xs font-semibold text-[#635e53]">
             Tampilkan pesanan tanggal
             <span className="flex items-center gap-2 rounded-xl border border-[#E7DFD4] bg-[#fffdfa] px-3.5 py-2.5 focus-within:border-[#D98A45]">
@@ -766,7 +835,10 @@ export const AdminPage: React.FC = () => {
         </section>
 
         {dailyDate && (
-          <section className="mb-7 rounded-2xl border border-[#E7DFD4] bg-white p-5 shadow-sm sm:p-6" aria-label="Rekap pesanan harian">
+          <section
+            className="mb-7 rounded-2xl border border-[#E7DFD4] bg-white p-5 shadow-sm sm:p-6"
+            aria-label="Rekap pesanan harian"
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#D98A45]">
@@ -837,23 +909,29 @@ export const AdminPage: React.FC = () => {
                 />
               </label>
               <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-                {(["all", "pending", "awaiting_dp", "dp_paid", "cancelled"] as const).map(
-                  (value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      onClick={() => setFilter(value)}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                        filter === value
-                          ? "bg-[#30231f] text-white"
-                          : "bg-[#ECDFCF] text-[#635e53] hover:bg-[#eee0d7]"
-                      }`}
-                    >
-                      {value === "all" ? "Semua" : statusLabels[value]}
-                      <span className="ml-1.5 opacity-70">{counts[value]}</span>
-                    </button>
-                  ),
-                )}
+                {(
+                  [
+                    "all",
+                    "pending",
+                    "awaiting_dp",
+                    "dp_paid",
+                    "cancelled",
+                  ] as const
+                ).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setFilter(value)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      filter === value
+                        ? "bg-[#30231f] text-white"
+                        : "bg-[#ECDFCF] text-[#635e53] hover:bg-[#eee0d7]"
+                    }`}
+                  >
+                    {value === "all" ? "Semua" : statusLabels[value]}
+                    <span className="ml-1.5 opacity-70">{counts[value]}</span>
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -965,7 +1043,8 @@ export const AdminPage: React.FC = () => {
                     value={
                       selectedTable?.id === DEFAULT_TABLE_ID
                         ? defaultTableLabel
-                        : selectedTable?.name ?? `Meja ${selectedBooking.tableId}`
+                        : (selectedTable?.name ??
+                          `Meja ${selectedBooking.tableId}`)
                     }
                   />
                   <InfoItem
@@ -1132,7 +1211,9 @@ export const AdminPage: React.FC = () => {
                         <div className="rounded-xl border border-[#E7DFD4] bg-[#fffdfa] p-4">
                           <p className="mb-3 text-sm font-bold text-[#1a0f0b]">
                             QRIS pembayaran DP 50% ·{" "}
-                            {formatRupiah(Math.ceil(selectedBooking.totalAmount / 2))}
+                            {formatRupiah(
+                              Math.ceil(selectedBooking.totalAmount / 2),
+                            )}
                           </p>
                           <img
                             src={qrisImage}
@@ -1155,7 +1236,10 @@ export const AdminPage: React.FC = () => {
                         </div>
                         {getDpPaymentMessageUrl(selectedBooking) ? (
                           <a
-                            href={getDpPaymentMessageUrl(selectedBooking) ?? undefined}
+                            href={
+                              getDpPaymentMessageUrl(selectedBooking) ??
+                              undefined
+                            }
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#20ba5a] focus:outline-none focus:ring-4 focus:ring-[#25D366]/20"
@@ -1171,7 +1255,9 @@ export const AdminPage: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => confirmDpPayment(selectedBooking.bookingId)}
+                          onClick={() =>
+                            confirmDpPayment(selectedBooking.bookingId)
+                          }
                           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#52724D] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#415e3c] focus:outline-none focus:ring-4 focus:ring-[#52724D]/20"
                         >
                           <BadgeCheck className="h-4 w-4" />
@@ -1186,7 +1272,9 @@ export const AdminPage: React.FC = () => {
                     {selectedBooking.status === "dp_paid" &&
                       (getDpPaidMessageUrl(selectedBooking) ? (
                         <a
-                          href={getDpPaidMessageUrl(selectedBooking) ?? undefined}
+                          href={
+                            getDpPaidMessageUrl(selectedBooking) ?? undefined
+                          }
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#20ba5a] focus:outline-none focus:ring-4 focus:ring-[#25D366]/20"
